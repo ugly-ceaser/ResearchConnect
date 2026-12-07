@@ -4,7 +4,7 @@ import { NAV } from '@/lib/nav';
 
 /**
  * For public pages (landing, privacy): the signed-in person's navigation, or
- * null when nobody is signed in. Lets those pages show Dashboard / My Studies
+ * null when nobody is signed in. Includes the role, for role-specific buttons. Lets those pages show Dashboard / My Studies
  * or Browse Studies / My Applications and Sign out instead of Login and
  * Sign up.
  * getClaims() checks the session token locally (cached public key), and the
@@ -20,5 +20,5 @@ export async function sessionNav() {
   const role = asRole(c.user_role)
     ?? asRole((await supabase.from('profiles').select('role').eq('id', c.sub).single()).data?.role)
     ?? 'participant';
-  return NAV[role];
+  return { role, ...NAV[role] };
 }

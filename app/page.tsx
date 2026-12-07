@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
 import { MobileTabs } from '@/components/MobileTabs';
 import { sessionNav } from '@/lib/session-nav';
+import type { Role } from '@/lib/role';
 import { SwipeDeck, type ExampleStudy } from '@/components/landing/SwipeDeck';
 
 // Landing page (screen 01/08, RC P01).
@@ -46,18 +47,35 @@ const TICKER = ['Psychology', 'Online', 'Health', 'Survey', 'Education', 'In per
 
 // The header follows the session: signed-in people get their own links and
 // Sign out (plus the phone tab bar); everyone else gets Login and Sign up.
+// Signed-in visitors get buttons to their own pages instead of Get Started
+// and Log in (which would only bounce them to their home page).
+type Cta = { href: string; label: string };
+const CTAS: Record<Role, { main: Cta; second: Cta; researcher: Cta | null }> = {
+  researcher: {
+    main: { href: '/researcher/dashboard', label: 'Go to my dashboard' },
+    second: { href: '/researcher/create', label: 'Create a study' },
+    researcher: { href: '/researcher/create', label: 'Create a study' },
+  },
+  participant: {
+    main: { href: '/participant/browse', label: 'Browse studies' },
+    second: { href: '/participant/applications', label: 'My applications' },
+    researcher: null, // a participant account can't run studies
+  },
+};
+
 export default async function Landing() {
   const nav = await sessionNav();
+  const cta = nav ? CTAS[nav.role] : null;
   return (
     <>
       <SiteHeader items={nav?.items} signedIn={Boolean(nav)} />
       <main className="overflow-x-clip">
-        <Hero />
+        <Hero cta={cta} />
         <Ticker />
         <HowItWorks />
-        <ForResearchers />
+        <ForResearchers cta={cta} />
         <PrivacyPromise />
-        <Closing />
+        <Closing cta={cta} />
       </main>
       <Footer />
       {nav && (
@@ -73,7 +91,7 @@ export default async function Landing() {
 
 /* ------------------------------------------------------------------ Hero */
 
-function Hero() {
+function Hero({ cta }: { cta: (typeof CTAS)[Role] | null }) {
   return (
     <section className="dot-grid relative">
       <div className="mx-auto grid max-w-[1284px] items-center gap-14 px-4 pb-20 pt-12 md:px-6 lg:grid-cols-[1.1fr_.9fr] lg:gap-10 lg:pb-28 lg:pt-20">
@@ -99,14 +117,25 @@ function Hero() {
           </p>
 
           <div className="rise-lg mt-10 flex flex-wrap justify-center gap-4 lg:justify-start" style={{ '--d': '240ms' } as React.CSSProperties}>
-            <Link href="/register?role=participant" className="btn p lg pop">Get Started</Link>
-            <Link href="/register?role=researcher" className="btn o lg pop">I’m a researcher</Link>
+            {cta ? (
+              <>
+                <Link href={cta.main.href} className="btn p lg pop">{cta.main.label}<span aria-hidden className="ml-2">→</span></Link>
+                <Link href={cta.second.href} className="btn o lg pop">{cta.second.label}</Link>
+              </>
+            ) : (
+              <>
+                <Link href="/register?role=participant" className="btn p lg pop">Get Started</Link>
+                <Link href="/register?role=researcher" className="btn o lg pop">I’m a researcher</Link>
+              </>
+            )}
           </div>
 
-          <p className="rise-lg mt-6 text-[clamp(17px,1.5vw,20px)]" style={{ '--d': '300ms' } as React.CSSProperties}>
-            Already have an account?{' '}
-            <Link href="/login" className="font-bold text-brand underline decoration-2 underline-offset-4 hover:text-btn">Log in</Link>
-          </p>
+          {!cta && (
+            <p className="rise-lg mt-6 text-[clamp(17px,1.5vw,20px)]" style={{ '--d': '300ms' } as React.CSSProperties}>
+              Already have an account?{' '}
+              <Link href="/login" className="font-bold text-brand underline decoration-2 underline-offset-4 hover:text-btn">Log in</Link>
+            </p>
+          )}
         </div>
 
         <div className="relative">
@@ -202,7 +231,7 @@ function Step({ n, title, body, tilt, children }: { n: string; title: string; bo
 
 /* -------------------------------------------------------- For researchers */
 
-function ForResearchers() {
+function ForResearchers({ cta }: { cta: (typeof CTAS)[Role] | null }) {
   return (
     <section aria-labelledby="researchers" className="px-4 py-10 md:px-6">
       <div className="mx-auto grid max-w-[1284px] items-center gap-12 overflow-hidden rounded-card border-2 border-ink bg-lav p-7 shadow-[6px_6px_0_#272331] md:p-14 lg:grid-cols-2">
@@ -223,7 +252,8 @@ function ForResearchers() {
               </li>
             ))}
           </ul>
-          <Link href="/register?role=researcher" className="btn p lg pop mt-10">I’m a researcher</Link>
+          {!cta && <Link href="/register?role=researcher" className="btn p lg pop mt-10">I’m a researcher</Link>}
+          {cta?.researcher && <Link href={cta.researcher.href} className="btn p lg pop mt-10">{cta.researcher.label}</Link>}
         </div>
 
         {/* Mini dashboard, using the Log Task 3 wording for progress */}
@@ -298,19 +328,23 @@ function PrivacyPromise() {
 
 /* ---------------------------------------------------------------- Closing */
 
-function Closing() {
+function Closing({ cta }: { cta: (typeof CTAS)[Role] | null }) {
   return (
     <section className="mx-auto max-w-[1284px] px-4 py-24 text-center md:px-6 md:py-32">
       <h2 className="mx-auto max-w-[900px] text-[clamp(42px,6vw,88px)] font-black leading-[.95] tracking-[-0.045em]">
         Your next study is <span className="relative inline-block -rotate-2 rounded-[18px] border-2 border-ink bg-lav px-4 shadow-[4px_4px_0_#272331]">waiting.</span>
       </h2>
       <div className="mt-12 flex flex-wrap justify-center gap-4">
-        <Link href="/register?role=participant" className="btn p lg pop">Get Started</Link>
+        {cta
+          ? <Link href={cta.main.href} className="btn p lg pop">{cta.main.label}<span aria-hidden className="ml-2">→</span></Link>
+          : <Link href="/register?role=participant" className="btn p lg pop">Get Started</Link>}
       </div>
-      <p className="mt-6 text-[clamp(17px,1.5vw,20px)]">
-        Already have an account?{' '}
-        <Link href="/login" className="font-bold text-brand underline decoration-2 underline-offset-4 hover:text-btn">Log in</Link>
-      </p>
+      {!cta && (
+        <p className="mt-6 text-[clamp(17px,1.5vw,20px)]">
+          Already have an account?{' '}
+          <Link href="/login" className="font-bold text-brand underline decoration-2 underline-offset-4 hover:text-btn">Log in</Link>
+        </p>
+      )}
     </section>
   );
 }
