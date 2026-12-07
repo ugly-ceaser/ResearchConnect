@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { MobileTabs } from '@/components/MobileTabs';
+import { sessionNav } from '@/lib/session-nav';
 
 const SECTIONS = [
   ['What we collect', 'Your name, university email, course and year, and the applications you make. We do not collect anything else to match you with studies.'],
@@ -9,10 +11,11 @@ const SECTIONS = [
 ];
 
 // US02. Wording is a draft until the team agrees the final privacy text (Log Task 4, section 5).
-export default function Privacy() {
+export default async function Privacy() {
+  const nav = await sessionNav();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader items={nav?.items} signedIn={Boolean(nav)} />
       <main className="page">
         <h1>Privacy and Consent</h1>
         <p className="mt-3 text-[clamp(17px,1.8vw,25px)]">How ResearchConnect handles your information.</p>
@@ -25,8 +28,11 @@ export default function Privacy() {
             <p className="mt-1">Contact your university research ethics office. This is a student project using fictional data.</p>
           </div>
         </div>
-        <Link href="/register" className="mt-6 inline-block font-medium text-brand underline">Back to sign up</Link>
+        {nav
+          ? <Link href={nav.items[0].href} className="mt-6 inline-block font-medium text-brand underline">Back to {nav.items[0].label}</Link>
+          : <Link href="/register" className="mt-6 inline-block font-medium text-brand underline">Back to sign up</Link>}
       </main>
+      {nav && <MobileTabs items={nav.tabs} />}
     </>
   );
 }
