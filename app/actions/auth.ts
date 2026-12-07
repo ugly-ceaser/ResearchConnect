@@ -5,11 +5,13 @@ import { asRole, homeFor, roleFromAccessToken } from '@/lib/role';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { coolingDown, sendMail } from '@/lib/mail/mailer';
 import { confirmSignupEmail, resetPasswordEmail } from '@/lib/mail/templates';
+import { siteUrl } from '@/lib/site';
 import {
   type FormState, isEmail, toIsoDate, validateLogin, validatePasswordReset, validateRegister,
 } from '@/lib/validation';
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+// The live server's own address, never localhost there (lib/site.ts).
+const SITE = siteUrl();
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
 // Links in the app's own emails go to /auth/confirm, which verifies the token.
 const emailLink = (hash: string, type: 'signup' | 'magiclink' | 'recovery') =>
