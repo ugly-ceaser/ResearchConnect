@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { sendMessage } from '@/app/actions/studies';
 import { Field } from '@/components/Field';
 import { SubmitButton } from '@/components/SubmitButton';
+import { StepNum as Num } from '@/components/StepNum';
 import { CONTACT_TOPICS, MESSAGE_LIMITS } from '@/lib/contact';
 import type { FormState } from '@/lib/validation';
 
@@ -33,11 +34,6 @@ const NEXT = [
   { t: 'We read it', d: 'A member of the ResearchConnect team reads every message.' },
   { t: 'We reply by email', d: 'Within 2 working days, Monday to Friday, to the address you give.' },
 ];
-
-// Numbered section marker, the same shape as the study wizard's step dots.
-const Num = ({ n, on = true }: { n: number; on?: boolean }) => (
-  <span aria-hidden className={`grid h-8 w-8 flex-none place-items-center rounded-full border-2 border-ink text-[14px] font-black ${on ? 'bg-btn text-cream' : 'bg-white'}`}>{n}</span>
-);
 
 export function ContactForm({ role, firstName, name, email }: { role: Role; firstName: string; name: string; email: string }) {
   const [state, action] = useActionState<FormState, FormData>(sendMessage, {});
