@@ -27,29 +27,39 @@ const GROUPS: { key: Key; label: string; options: { v: string; label: string }[]
   { key: 'time', label: 'Time', options: TIMES.map(({ v, label }) => ({ v, label })) },
 ];
 
-/** Keep the address bar in step without a page load (Next's router picks it up). */
+/** Keep the address bar in step (for refresh, Back and shared links) without
+ * a page load. The filters themselves live in React state, so the page
+ * never depends on the router noticing this change. `null` (not the current
+ * history state) lets Next's router copy its own state across. */
 function writeUrl(next: Partial<Record<Key | 'q', string>>) {
   const p = new URLSearchParams(window.location.search);
   for (const [k, v] of Object.entries(next)) (v ? p.set(k, v) : p.delete(k));
   const s = p.toString();
-  window.history.replaceState(window.history.state, '', s ? `${window.location.pathname}?${s}` : window.location.pathname);
+  window.history.replaceState(null, '', s ? `${window.location.pathname}?${s}` : window.location.pathname);
 }
+const NO_FILTERS: Record<Key, string> = { subject: '', type: '', format: '', time: '' };
 
 export function BrowseView({ studies, failed, applied, firstName, subject: mine, today, hour }: {
   studies: Study[]; failed: boolean; applied: Record<string, ApplicationStatus>;
   firstName: string; subject: string; today: string; hour: number;
 }) {
   const params = useSearchParams();
-  const f: Record<Key, string> = {
+  // Filters start from the address bar (refresh, shared links), then live in
+  // state: a click highlights the chip and filters the list at once.
+  const [f, setF] = useState<Record<Key, string>>(() => ({
     subject: params.get('subject') ?? '',
     type: params.get('type') ?? '',
     format: params.get('format') ?? '',
     time: params.get('time') ?? '',
-  };
-  // The search box is local state (so typing never lags); the address bar
-  // catches up a moment after typing stops.
+  }));
+  const setFilter = (k: Key, v: string) => { setF((cur) => ({ ...cur, [k]: v })); writeUrl({ [k]: v }); };
+  // The search box is local state too (so typing never lags); the address
+  // bar catches up a moment after typing stops.
   const [q, setQ] = useState(params.get('q') ?? '');
-  const [open, setOpen] = useState(false);
+  // Filter panel: null = not measured yet, so CSS decides (closed on phones,
+  // open on desktop); after mount it follows the screen size, then the button.
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => { setOpen(window.matchMedia('(min-width: 768px)').matches); }, []);
   useEffect(() => {
     const t = setTimeout(() => writeUrl({ q: q.trim() }), 300);
     return () => clearTimeout(t);
@@ -66,7 +76,11 @@ export function BrowseView({ studies, failed, applied, firstName, subject: mine,
 
   const active = GROUPS.filter((g) => f[g.key]).length;
   const filtered = Boolean(needle) || active > 0;
-  const clearAll = () => { setQ(''); writeUrl({ q: '', subject: '', type: '', format: '', time: '' }); };
+  const clearAll = () => { setQ(''); setF(NO_FILTERS); writeUrl({ q: '', ...NO_FILTERS }); };
+  const chosen = GROUPS.flatMap((g) => {
+    const o = g.options.find((x) => x.v === f[g.key]);
+    return o ? [{ key: g.key, group: g.label, label: o.label }] : [];
+  });
 
   const appCount = Object.keys(applied).length;
   const accepted = Object.values(applied).filter((s) => s === 'accepted').length;
@@ -109,22 +123,26 @@ export function BrowseView({ studies, failed, applied, firstName, subject: mine,
                   className="absolute right-2 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-[18px] font-bold hover:bg-lav">✕</button>
               )}
             </div>
-            <button suppressHydrationWarning type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="filters"
-              className="btn o pop flex-none !min-h-[56px] !px-4 !text-[17px] md:hidden">
-              Filters{active > 0 && <span className="ml-2 grid min-w-6 place-items-center rounded-full bg-btn px-1.5 text-[13px] text-cream">{active}</span>}
+            <button suppressHydrationWarning type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open ?? undefined} aria-controls="filters"
+              className={`btn pop flex-none !min-h-[56px] !px-4 !text-[17px] sm:!px-5 ${open ? 'l' : 'o'}`}>
+              <span aria-hidden className="mr-2 text-[18px] leading-none">⚙</span>Filters
+              {active > 0 && <span className="ml-2 grid min-w-6 place-items-center rounded-full bg-btn px-1.5 text-[13px] text-cream">{active}<span className="sr-only"> active</span></span>}
+              <span aria-hidden className={`ml-2 hidden text-[14px] transition-transform duration-200 sm:inline ${open ? 'rotate-180' : ''}`}>▾</span>
             </button>
           </form>
 
-          <div id="filters" className={`${open ? 'grid' : 'hidden'} mt-5 gap-5 border-t-2 border-ink/10 pt-5 md:grid md:grid-cols-[1.6fr_1fr] md:gap-x-8 lg:grid-cols-[2fr_1.2fr_1.2fr_1.2fr]`}>
+          <div id="filters" className={`${open === null ? 'hidden md:grid' : open ? 'grid' : 'hidden'} mt-5 gap-5 border-t-2 border-ink/10 pt-5 md:grid-cols-[1.6fr_1fr] md:gap-x-8 lg:grid-cols-[2fr_1.2fr_1.2fr_1.2fr]`}>
             {GROUPS.map((g) => (
               <div key={g.key} role="group" aria-labelledby={`g-${g.key}`}>
                 <p id={`g-${g.key}`} className="mb-2 text-[14px] font-black uppercase tracking-wide text-btn">{g.label}</p>
                 <div className="flex flex-wrap gap-2">
-                  <button suppressHydrationWarning type="button" className="chip" aria-pressed={!f[g.key]} onClick={() => writeUrl({ [g.key]: '' })}>Any</button>
+                  <button suppressHydrationWarning type="button" className="chip aria-pressed:bg-lav aria-pressed:text-ink aria-pressed:hover:bg-lav" aria-pressed={!f[g.key]} onClick={() => setFilter(g.key, '')}>
+                    {!f[g.key] && <span aria-hidden>✓</span>}Any
+                  </button>
                   {g.options.map((o) => (
-                    <button suppressHydrationWarning key={o.v} type="button" className="chip" aria-pressed={f[g.key] === o.v}
-                      onClick={() => writeUrl({ [g.key]: f[g.key] === o.v ? '' : o.v })}>
-                      {o.label}
+                    <button suppressHydrationWarning key={o.v} type="button" className="chip aria-pressed:bg-btn aria-pressed:text-cream aria-pressed:shadow-[3px_3px_0_#272331] aria-pressed:hover:bg-btn" aria-pressed={f[g.key] === o.v}
+                      onClick={() => setFilter(g.key, f[g.key] === o.v ? '' : o.v)}>
+                      {f[g.key] === o.v && <span aria-hidden>✓</span>}{o.label}
                       {g.key === 'subject' && o.v === mine && <span className="sr-only"> (your subject)</span>}
                       {g.key === 'subject' && o.v === mine && <span aria-hidden className="text-[13px]">★</span>}
                     </button>
@@ -147,6 +165,19 @@ export function BrowseView({ studies, failed, applied, firstName, subject: mine,
             </button>
           )}
         </div>
+        {chosen.length > 0 && (
+          <ul aria-label="Active filters" className="mt-3 flex flex-wrap gap-2">
+            {chosen.map((c) => (
+              <li key={c.key}>
+                <button suppressHydrationWarning type="button" onClick={() => setFilter(c.key, '')}
+                  className="inline-flex min-h-[36px] items-center gap-2 rounded-full border-2 border-ink bg-lav px-3 text-[15px] font-bold transition-colors hover:bg-white">
+                  <span><span className="font-medium text-ink/70">{c.group}:</span> {c.label}</span>
+                  <span aria-hidden>✕</span><span className="sr-only">Remove filter</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {failed ? (
           <p role="alert" className="mt-5 rounded-ctl border-2 border-danger bg-white p-4 text-[17px] font-medium shadow-[4px_4px_0_#C62828]">
