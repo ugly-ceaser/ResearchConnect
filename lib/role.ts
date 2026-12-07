@@ -26,3 +26,12 @@ export function roleFromAccessToken(token: string | null | undefined): Role | nu
     return null;
   }
 }
+
+/**
+ * Where to send someone after login when they arrived from a landing page
+ * "Join" button (/login?next=...). Only a participant's own apply page is
+ * allowed, matched exactly, so the parameter can't be used to redirect
+ * anywhere else (open redirect).
+ */
+export const joinTarget = (next: unknown): string | null =>
+  typeof next === 'string' && /^\/participant\/apply\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(next) ? next : null;

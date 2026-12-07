@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Hero deck for the landing page. Echoes Log Task 1 feature F01 ("swipeable
@@ -7,8 +8,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 // front of a card: duration, format, reward and who can take part.
 // Swipe, drag, the arrow buttons and the arrow keys all do the same thing, so
 // nothing depends on a gesture or on hover.
+// Cards show real open studies when there are any (they have an id), else the
+// fictional examples. Each card has a Join button: signed-out visitors go to
+// login and then straight to that study's Express interest page. The card
+// size never changes: long titles and criteria are clipped to fit.
 
 export type ExampleStudy = {
+  /** Set for real studies; examples have none. */
+  id?: string;
   title: string;
   department: string;
   studyType: string;
@@ -22,7 +29,16 @@ export type ExampleStudy = {
 const SURFACES = ['bg-white', 'bg-cream', 'bg-lav', 'bg-white'];
 const THRESHOLD = 90; // px of drag before a card is sent to the back
 
-export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
+/** login: signed out · apply: signed-in participant · none: researcher (can't apply). */
+export type JoinMode = 'login' | 'apply' | 'none';
+
+function joinHref(id: string | undefined, mode: JoinMode) {
+  if (mode === 'apply') return id ? `/participant/apply/${id}` : '/participant/browse';
+  return id ? `/login?next=${encodeURIComponent(`/participant/apply/${id}`)}` : '/login';
+}
+
+export function SwipeDeck({ studies, join = 'login' }: { studies: ExampleStudy[]; join?: JoinMode }) {
+  const real = studies.some((s) => s.id);
   const [order, setOrder] = useState(() => studies.map((_, i) => i));
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -51,7 +67,8 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
   }, [leaving]);
 
   function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (leaving) return;
+    // Let the Join button be clicked: capturing the pointer would swallow it.
+    if (leaving || (e.target as Element).closest('a, button')) return;
     startX.current = e.clientX;
     setDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -78,7 +95,7 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Example studies"
+      aria-label={real ? 'Open studies' : 'Example studies'}
       tabIndex={0}
       onKeyDown={onKeyDown}
       className="relative mx-auto w-full max-w-[440px] rounded-card focus-visible:outline-offset-8"
@@ -105,6 +122,7 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
             <div
               key={studyIndex}
               aria-hidden={!top}
+              inert={!top}
               onPointerDown={top ? onPointerDown : undefined}
               onPointerMove={top ? onPointerMove : undefined}
               onPointerUp={top ? onPointerUp : undefined}
@@ -118,13 +136,19 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
               }}
               className={`pop-card absolute inset-0 flex select-none flex-col p-6 sm:p-7 ${SURFACES[studyIndex % SURFACES.length]} ${top ? 'cursor-grab active:cursor-grabbing' : ''}`}
             >
-              <div className="flex flex-wrap gap-2">
-                <span className="tag border-2 border-ink bg-white">{s.department}</span>
-                <span className="tag border-2 border-ink">{s.format}</span>
+              <div className="flex items-center gap-2">
+                <span className="tag min-w-0 truncate border-2 border-ink bg-white">{s.department}</span>
+                <span className="tag flex-none border-2 border-ink">{s.format}</span>
+                {join !== 'none' && (
+                  <Link href={joinHref(s.id, join)} draggable={false}
+                    className="btn p sm pop ml-auto flex-none !min-h-[40px] !px-4 !text-[16px]">
+                    Join<span className="sr-only">: {s.title}</span><span aria-hidden className="ml-1.5">→</span>
+                  </Link>
+                )}
               </div>
 
-              <p className="mt-5 text-[clamp(22px,2.2vw,27px)] font-bold leading-[1.15] tracking-[-0.01em]">{s.title}</p>
-              <p className="mt-1.5 text-[16px] text-muted">{s.studyType} · Closes {s.closes}</p>
+              <p className="mt-5 line-clamp-2 text-[clamp(22px,2.2vw,27px)] font-bold leading-[1.15] tracking-[-0.01em] [overflow-wrap:anywhere]">{s.title}</p>
+              <p className="mt-1.5 truncate text-[16px] text-muted">{[s.studyType, `Closes ${s.closes}`].filter(Boolean).join(' · ')}</p>
 
               <dl className="mt-5 grid grid-cols-2 gap-3 text-[16px]">
                 <div className="rounded-ctl border-2 border-ink bg-white px-3 py-2">
@@ -133,7 +157,7 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
                 </div>
                 <div className="rounded-ctl border-2 border-ink bg-white px-3 py-2">
                   <dt className="text-[13px] font-medium uppercase tracking-wide text-muted">Reward</dt>
-                  <dd className="text-[19px] font-bold">{s.reward}</dd>
+                  <dd className="truncate text-[19px] font-bold">{s.reward}</dd>
                 </div>
               </dl>
 
@@ -143,7 +167,7 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
                   {s.eligibility.slice(0, 2).map((e) => (
                     <li key={e} className="flex items-start gap-2 text-[17px] leading-snug">
                       <span aria-hidden className="mt-0.5 grid h-5 w-5 flex-none place-items-center rounded-full bg-btn text-[12px] font-bold text-cream">✓</span>
-                      {e}
+                      <span className="line-clamp-1 min-w-0 [overflow-wrap:anywhere]">{e}</span>
                     </li>
                   ))}
                 </ul>
@@ -159,13 +183,13 @@ export function SwipeDeck({ studies }: { studies: ExampleStudy[] }) {
 
       {/* Controls: always available, so the deck never relies on a gesture */}
       <div className="mt-12 flex items-center justify-between gap-4">
-        <button suppressHydrationWarning type="button" onClick={prev} aria-label="Previous example study" className="deck-btn">
+        <button suppressHydrationWarning type="button" onClick={prev} aria-label={real ? 'Previous study' : 'Previous example study'} className="deck-btn">
           <span aria-hidden>←</span>
         </button>
         <p aria-live="polite" className="text-[16px] font-medium text-muted">
-          Example study {current + 1} of {studies.length}
+          {real ? 'Study' : 'Example study'} {current + 1} of {studies.length}
         </p>
-        <button suppressHydrationWarning type="button" onClick={() => next(1)} aria-label="Next example study" className="deck-btn">
+        <button suppressHydrationWarning type="button" onClick={() => next(1)} aria-label={real ? 'Next study' : 'Next example study'} className="deck-btn">
           <span aria-hidden>→</span>
         </button>
       </div>

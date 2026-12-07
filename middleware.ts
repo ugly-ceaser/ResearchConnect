@@ -1,6 +1,6 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { asRole, homeFor } from '@/lib/role';
+import { asRole, homeFor, joinTarget } from '@/lib/role';
 
 // Refreshes the session and enforces role-based access (US01).
 export async function middleware(request: NextRequest) {
@@ -48,7 +48,11 @@ export async function middleware(request: NextRequest) {
       ?? asRole((await supabase.from('profiles').select('role').eq('id', user.id).single()).data?.role)
       ?? 'participant';
     const home = homeFor(role);
-    if (authPage) return redirect(home);
+    if (authPage) {
+      // Already signed in and came from a landing page "Join" button.
+      const next = role === 'participant' ? joinTarget(request.nextUrl.searchParams.get('next')) : null;
+      return redirect(next ?? home);
+    }
     if (path.startsWith('/researcher') && role !== 'researcher') return redirect(home);
     if (path.startsWith('/participant') && role !== 'participant') return redirect(home);
   }

@@ -3,7 +3,10 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { MobileTabs } from '@/components/MobileTabs';
 import { sessionNav } from '@/lib/session-nav';
 import type { Role } from '@/lib/role';
-import { SwipeDeck, type ExampleStudy } from '@/components/landing/SwipeDeck';
+import { SwipeDeck, type ExampleStudy, type JoinMode } from '@/components/landing/SwipeDeck';
+import { createClient } from '@/lib/supabase/server';
+import { fmtDate } from '@/lib/format';
+import { FORMAT_LABEL, type StudyFormat } from '@/lib/types';
 
 // Landing page (screen 01/08, RC P01).
 // Log Task 1 and 2 decisions kept here:
@@ -13,7 +16,10 @@ import { SwipeDeck, type ExampleStudy } from '@/components/landing/SwipeDeck';
 // - statuses written as words, never colour alone (US03)
 // - privacy explained before sign-up, nothing pre-ticked (US02, R07, R08)
 // - nothing outside US01 to US10: no stats, testimonials, bookmarks or payments
-// The example studies match the fictional records in supabase/seed.sql.
+// The swipe deck shows real open studies (newest first, via the
+// landing_studies() database function, which works without signing in). The
+// example studies below, matching the fictional records in supabase/seed.sql,
+// are only shown when no study is open.
 
 const EXAMPLES: ExampleStudy[] = [
   {
@@ -63,14 +69,39 @@ const CTAS: Record<Role, { main: Cta; second: Cta; researcher: Cta | null }> = {
   },
 };
 
+type LandingRow = {
+  id: string; title: string; department: string | null; study_type: string | null; format: StudyFormat;
+  duration_minutes: number; compensation: string | null; eligibility: string[]; deadline: string | null;
+};
+
+async function openStudies(): Promise<ExampleStudy[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc('landing_studies', { max_count: 6 });
+  if (error || !data?.length) return [];
+  return (data as LandingRow[]).map((r) => ({
+    id: r.id,
+    title: r.title,
+    department: r.department ?? 'Research',
+    studyType: r.study_type ?? '',
+    format: FORMAT_LABEL[r.format] ?? r.format,
+    minutes: r.duration_minutes,
+    reward: r.compensation || 'Voluntary',
+    eligibility: (r.eligibility ?? []).slice(0, 2),
+    closes: r.deadline ? fmtDate(r.deadline) : 'when full',
+  }));
+}
+
 export default async function Landing() {
-  const nav = await sessionNav();
+  const [nav, live] = await Promise.all([sessionNav(), openStudies()]);
   const cta = nav ? CTAS[nav.role] : null;
+  const deck = live.length ? live : EXAMPLES;
+  // Researchers can't apply, so their cards have no Join button.
+  const join: JoinMode = !nav ? 'login' : nav.role === 'participant' ? 'apply' : 'none';
   return (
     <>
       <SiteHeader items={nav?.items} signedIn={Boolean(nav)} />
       <main className="overflow-x-clip">
-        <Hero cta={cta} />
+        <Hero cta={cta} deck={deck} join={join} />
         <Ticker />
         <HowItWorks />
         <ForResearchers cta={cta} />
@@ -91,7 +122,7 @@ export default async function Landing() {
 
 /* ------------------------------------------------------------------ Hero */
 
-function Hero({ cta }: { cta: (typeof CTAS)[Role] | null }) {
+function Hero({ cta, deck, join }: { cta: (typeof CTAS)[Role] | null; deck: ExampleStudy[]; join: JoinMode }) {
   return (
     <section className="dot-grid relative">
       <div className="mx-auto grid max-w-[1284px] items-center gap-14 px-4 pb-20 pt-12 md:px-6 lg:grid-cols-[1.1fr_.9fr] lg:gap-10 lg:pb-28 lg:pt-20">
@@ -141,7 +172,7 @@ function Hero({ cta }: { cta: (typeof CTAS)[Role] | null }) {
         <div className="relative">
           <div aria-hidden className="blob absolute left-1/2 top-[44%] -z-0 h-[min(560px,110vw)] w-[min(560px,110vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-lav" />
           <div className="rise-lg relative" style={{ '--d': '200ms' } as React.CSSProperties}>
-            <SwipeDeck studies={EXAMPLES} />
+            <SwipeDeck studies={deck} join={join} />
           </div>
         </div>
       </div>
