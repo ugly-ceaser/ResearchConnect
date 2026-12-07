@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import { asRole, homeFor, roleFromAccessToken } from '@/lib/role';
+import { asRole, homeFor, joinTarget, roleFromAccessToken } from '@/lib/role';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { coolingDown, sendMail } from '@/lib/mail/mailer';
 import { confirmSignupEmail, resetPasswordEmail } from '@/lib/mail/templates';
@@ -49,7 +49,10 @@ export async function signIn(_: FormState, fd: FormData): Promise<FormState> {
   // Role from the token just issued (R3); query only if the claim is missing.
   const role = roleFromAccessToken(data.session?.access_token)
     ?? asRole((await supabase.from('profiles').select('role').eq('id', data.user.id).single()).data?.role);
-  redirect(homeFor(role));
+  // From a landing page "Join" button: participants go straight to that
+  // study's Express interest page. Researchers can't apply, so they go home.
+  const next = joinTarget(fd.get('next'));
+  redirect(role !== 'researcher' && next ? next : homeFor(role));
 }
 
 export async function signUp(_: FormState, fd: FormData): Promise<FormState> {

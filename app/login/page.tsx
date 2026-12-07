@@ -6,6 +6,7 @@ import { Field } from '@/components/Field';
 import { SubmitButton } from '@/components/SubmitButton';
 import { AuthShell, OrDivider } from '@/components/auth/AuthShell';
 import { LinkNotice } from '@/components/auth/LinkNotice';
+import { JoinNext } from '@/components/auth/JoinNext';
 import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 import type { FormState } from '@/lib/validation';
 
@@ -69,6 +70,7 @@ export default function LoginPage() {
       )}
 
       <form action={action} noValidate>
+        <Suspense><JoinNext /></Suspense>
         <Field label="Email" name="email" type="email" required autoComplete="email" placeholder="name@uni.ac.uk"
           defaultValue={state.values?.email} error={state.errors?.email} />
         <Field label="Password" name="password" type="password" required autoComplete="current-password"
