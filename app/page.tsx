@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { SiteHeader } from '@/components/SiteHeader';
+import { MobileTabs } from '@/components/MobileTabs';
+import { sessionNav } from '@/lib/session-nav';
 import { SwipeDeck, type ExampleStudy } from '@/components/landing/SwipeDeck';
 
 // Landing page (screen 01/08, RC P01).
@@ -42,10 +44,13 @@ const EXAMPLES: ExampleStudy[] = [
 // The same words students filter by on Browse Studies (US05).
 const TICKER = ['Psychology', 'Online', 'Health', 'Survey', 'Education', 'In person', 'Business', 'Interview', 'Computing', 'Hybrid', 'Environment', 'Experiment', 'Up to 20 minutes'];
 
-export default function Landing() {
+// The header follows the session: signed-in people get their own links and
+// Sign out (plus the phone tab bar); everyone else gets Login and Sign up.
+export default async function Landing() {
+  const nav = await sessionNav();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader items={nav?.items} signedIn={Boolean(nav)} />
       <main className="overflow-x-clip">
         <Hero />
         <Ticker />
@@ -55,6 +60,13 @@ export default function Landing() {
         <Closing />
       </main>
       <Footer />
+      {nav && (
+        <>
+          {/* Room for the fixed phone tab bar, so it never covers the footer. */}
+          <div aria-hidden className="h-24 md:hidden" />
+          <MobileTabs items={nav.tabs} />
+        </>
+      )}
     </>
   );
 }
