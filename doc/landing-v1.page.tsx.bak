@@ -1,0 +1,45 @@
+import Link from 'next/link';
+import { SiteHeader } from '@/components/SiteHeader';
+
+// Student-first landing page (Log Task 2: "student-focused"), with a lighter
+// path for researchers.
+export default function Landing() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="relative mx-auto grid max-w-[1284px] items-center gap-12 overflow-hidden px-4 pb-24 pt-14 md:grid-cols-2 md:px-6 md:pt-24">
+        <div className="relative z-10">
+          <h1 className="text-[clamp(38px,5vw,72px)] font-semibold leading-[1.15]">
+            Welcome to <span className="block font-logo text-[clamp(56px,7.2vw,104px)] font-normal leading-[1.1] text-brand">ResearchConnect</span>
+          </h1>
+          <p className="mt-6 text-[clamp(24px,2.6vw,38px)] font-medium text-brand">Find research you can take part in</p>
+          <p className="mt-6 max-w-[540px] text-[clamp(18px,1.9vw,26px)]">
+            Browse studies, see if you qualify, and express interest, all in one place.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-4">
+            <Link href="/register?role=participant" className="btn p lg">Get Started</Link>
+            <Link href="/register?role=researcher" className="btn o lg">I’m a researcher</Link>
+          </div>
+          <p className="mt-6 text-[clamp(17px,1.6vw,24px)]">
+            Already have an account? <Link href="/login" className="font-medium text-brand underline">Log in</Link>
+          </p>
+        </div>
+        <div aria-hidden="true" className="relative hidden min-h-[520px] md:block">
+          <div className="absolute right-0 top-4 h-[560px] w-[560px] rounded-full bg-lav" />
+          <div className="absolute right-4 top-12 w-[420px] rounded-card border border-brand/60 bg-white p-7 shadow-[0_16px_40px_rgba(134,73,210,.18)]">
+            <div className="flex gap-2"><span className="tag bg-lav">Psychology</span><span className="tag border border-ink/70">Online</span></div>
+            <p className="mt-5 text-[26px] font-medium leading-tight">Social Media Use and Wellbeing in Young Adults</p>
+            <p className="mt-4 text-[19px] text-muted">30 minutes · Closes 23 Nov 2026</p>
+            <p className="mt-1 text-[19px]">Who can take part: Aged 18 to 25</p>
+          </div>
+          <div className="absolute bottom-6 left-0 w-[360px] rounded-card border border-brand/60 bg-white p-6 shadow-[0_16px_40px_rgba(134,73,210,.18)]">
+            <p className="text-[19px] font-medium text-muted">Check you qualify</p>
+            {['Aged 18 to 25', 'Studying at a UK university', 'Use social media daily'].map((t) => (
+              <p key={t} className="mt-3 flex items-center gap-3 text-[20px]"><span className="text-brand">✓</span>{t}</p>
+            ))}
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
