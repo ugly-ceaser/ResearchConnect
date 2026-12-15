@@ -175,7 +175,7 @@ export function TestingForm() {
                   <>
                     <p className="mt-3 text-[17px] leading-relaxed text-ink/80">Each link opens the site in a new tab. Try the task there, then come back and tell us how it went. Please think aloud if a team member is with you.</p>
                     {group === 'Researcher' && (
-                      <p className="mt-4 rounded-[20px] border-2 border-ink bg-lav p-4 text-[16px] leading-snug">A new researcher account has no studies or applications yet. If a team member is with you, they can sign you in to the demo account for tasks T08 to T10. Otherwise do T11 first, and choose <b>Did not try</b> for any task you can’t do.</p>
+                      <p className="mt-4 rounded-[20px] border-2 border-ink bg-lav p-4 text-[16px] leading-snug">New researcher accounts, including our test accounts, have no studies or applications yet. If a team member is with you, they can sign you in to the demo account for tasks T08 to T10. Otherwise do T11 first, and choose <b>Did not try</b> for any task you can’t do.</p>
                     )}
                     <ol className="mt-6 grid gap-5">
                       {tasks.map((t) => (
@@ -249,7 +249,7 @@ export function TestingForm() {
                 </li>
               ))}
             </ol>
-            <p className="mt-6 rounded-[20px] border-2 border-ink bg-white p-4 text-[15px] leading-snug">ResearchConnect is a student project and its studies are fictional. You’ll need an email address to confirm an account, but it is never linked to your answers here.</p>
+            <p className="mt-6 rounded-[20px] border-2 border-ink bg-white p-4 text-[15px] leading-snug">ResearchConnect is a student project and its studies are fictional. <b>You don’t need to use your own email:</b> ask the team for a ready-made test account. If you’d rather sign up yourself, your email is never linked to your answers here.</p>
           </aside>
         </div>
       </div>

@@ -9,7 +9,7 @@ export interface UTask { id: string; title: string; ask: string; href: string; l
 
 export const TASKS: Record<Group, UTask[]> = {
   Participant: [
-    { id: 'T01', title: 'Sign up or log in', ask: 'From the home page, find how a student creates an account, and how they would log in if they already had one. Then create your account.', href: '/', link: 'Open the home page' },
+    { id: 'T01', title: 'Sign up or log in', ask: 'From the home page, find how a student creates an account, and how they would log in if they already had one. Then log in with the test account we gave you, or create your own.', href: '/', link: 'Open the home page' },
     { id: 'T02', title: 'Find a study', ask: 'Find a study about a topic that interests you, using the search box or the filters.', href: '/participant/browse', link: 'Open Browse Studies' },
     { id: 'T03', title: 'Check a study and express interest', ask: 'Open one study. Check whether you qualify, then do what you would do to take part.', href: '/participant/browse', link: 'Open Browse Studies' },
     { id: 'T04', title: 'Check your application', ask: 'Find the study you applied for. What does its status (Pending, Accepted or Declined) tell you?', href: '/participant/applications', link: 'Open My Applications' },
@@ -17,7 +17,7 @@ export const TASKS: Record<Group, UTask[]> = {
   ],
   Researcher: [
     { id: 'T06', title: 'Get started', ask: 'From the home page, say what the website is for and find where a researcher gets started.', href: '/', link: 'Open the home page' },
-    { id: 'T07', title: 'Sign up as a researcher', ask: 'Create a researcher account, filling in the required fields and the terms box.', href: '/register', link: 'Open sign-up' },
+    { id: 'T07', title: 'Sign up as a researcher', ask: 'Look through the researcher sign-up form. Then log in with the test account we gave you, or fill in the form to create your own.', href: '/register', link: 'Open sign-up' },
     { id: 'T08', title: 'Read the dashboard', ask: 'Look at the summary cards on your dashboard. What does each number mean?', href: '/researcher/dashboard', link: 'Open the dashboard' },
     { id: 'T09', title: 'Check study progress', ask: 'For one study, find how many people have been accepted and whether it is full.', href: '/researcher/dashboard', link: 'Open the dashboard' },
     { id: 'T10', title: 'Open a new application', ask: 'Open a new application from the dashboard.', href: '/researcher/dashboard', link: 'Open the dashboard' },
